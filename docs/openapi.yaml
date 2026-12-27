@@ -1,0 +1,2956 @@
+openapi: 3.0.3
+info:
+  title: Mạch Dân • MVP
+  version: 0.2.0
+  description: Hợp đồng nội bộ đề xuất, không phải API VNPT. Phiên bản trong body thuộc tài nguyên trên URL. Mọi POST
+    có khóa duy nhất cho một ý định, dùng lại khi retry cùng payload. Receipt.id và version thuộc tài nguyên gốc, incident_id
+    là đích sau thao tác. Worker thực hiện nhắc và đóng theo lịch. Không có endpoint công khai đổi giờ. Phiên bản 0.2
+    yêu cầu sinh lại client. Idempotency-Key sau xác thực và kiểm quyền, trước kiểm version. Quyết định dựa trên gợi
+    ý phải tham chiếu suggestion_id bất biến. Mọi tham chiếu do server kiểm lại.
+servers:
+- url: /api/v1
+security:
+- bearerAuth: []
+paths:
+  /me:
+    get:
+      operationId: getSession
+      summary: Vai trò, phạm vi và nguồn dữ liệu
+      tags:
+      - me
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      description: Một vai trò đang hoạt động với các scope hợp lệ. Đổi vai trò phải làm mới phiên và xóa trạng thái
+        riêng trên FE.
+  /catalog:
+    get:
+      operationId: getCatalog
+      summary: Danh mục được phép dùng. Lọc lại điều kiện khi ghi.
+      tags:
+      - catalog
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Catalog'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+  /imports:
+    post:
+      operationId: importTickets
+      summary: FR01 · OFFICER. Chỉ gửi dòng hợp schema. index từ 0, lỗi nghiệp vụ trả theo dòng.
+      tags:
+      - imports
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Batch'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+  /tickets:
+    get:
+      operationId: listTickets
+      summary: FR09 · Hộp việc theo quyền, mặc định 30 dòng
+      tags:
+      - tickets
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: cursor
+        in: query
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: false
+      - name: state
+        in: query
+        schema:
+          $ref: '#/components/schemas/State'
+        required: false
+      - name: commune_id
+        in: query
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: false
+      - name: overdue
+        in: query
+        schema:
+          type: boolean
+        required: false
+      - name: q
+        in: query
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: false
+  /tickets/{ticket_id}:
+    get:
+      operationId: getTicket
+      summary: FR04 · Nội dung phiếu theo phạm vi
+      tags:
+      - tickets
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Detail'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: ticket_id
+        in: path
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+  /tickets/{ticket_id}/analysis:
+    get:
+      operationId: getAnalysis
+      summary: FR02–05 · Trả gợi ý hiện có hoặc review khi thiếu dữ liệu
+      tags:
+      - tickets
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Analysis'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: ticket_id
+        in: path
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+  /incidents/{incident_id}:
+    get:
+      operationId: getIncident
+      summary: FR09 · allowed_actions dùng operationId
+      tags:
+      - incidents
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Incident'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: incident_id
+        in: path
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      description: Cả kết quả và bằng chứng được lọc theo grant. allowed_actions là danh sách operationId có thể thực
+        hiện tại thời điểm đọc.
+  /incidents/{incident_id}/routes:
+    get:
+      operationId: getRoutes
+      summary: FR06 · Tra căn cứ theo phiên bản hiện hành
+      tags:
+      - incidents
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Routes'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: incident_id
+        in: path
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+  /incidents/{incident_id}/audit:
+    get:
+      operationId: getAudit
+      summary: FR09 · Bao gồm lịch sử phiếu liên quan theo quyền
+      tags:
+      - incidents
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Timeline'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: incident_id
+        in: path
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      - name: cursor
+        in: query
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: false
+  /coverage:
+    get:
+      operationId: getCoverage
+      summary: FR12 · IOC, kỳ [start,end), start trước end
+      tags:
+      - coverage
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Map'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      parameters:
+      - name: start
+        in: query
+        schema:
+          type: string
+          format: date-time
+        required: true
+      - name: end
+        in: query
+        schema:
+          type: string
+          format: date-time
+        required: true
+      description: Đếm phiếu theo received_at trong phạm vi cho phép. CHECK nếu ratio < 0.2, NO_DATA nếu thiếu mẫu số.
+  /tickets/{ticket_id}/supplements:
+    post:
+      operationId: addSupplement
+      summary: FR04 · OFFICER bổ sung vị trí
+      tags:
+      - tickets
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Supplement'
+      parameters:
+      - name: ticket_id
+        in: path
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+  /tickets/{ticket_id}/exclude:
+    post:
+      operationId: excludeTicket
+      summary: FR03 · OFFICER loại phiếu chưa ghép
+      tags:
+      - tickets
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reason'
+      parameters:
+      - name: ticket_id
+        in: path
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+  /tickets/{ticket_id}/verify:
+    post:
+      operationId: verifyTicket
+      summary: FR04 · OFFICER xác minh xã và loại việc
+      tags:
+      - tickets
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Verify'
+      parameters:
+      - name: ticket_id
+        in: path
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      description: Nếu one_tap=true, server kiểm lại gate và suggestion_id, không thay quyền duyệt nghiệp vụ.
+  /tickets/{ticket_id}/new-incident:
+    post:
+      operationId: createIncident
+      summary: FR05 · OFFICER chuyển hồ sơ tạm sang PENDING
+      tags:
+      - tickets
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/New'
+      parameters:
+      - name: ticket_id
+        in: path
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+  /tickets/{ticket_id}/link:
+    post:
+      operationId: linkTicket
+      summary: FR05 · OFFICER ghép sau xác minh
+      tags:
+      - tickets
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Link'
+      parameters:
+      - name: ticket_id
+        in: path
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+  /tickets/{ticket_id}/split:
+    post:
+      operationId: splitTicket
+      summary: FR05 · OFFICER tách sang việc riêng
+      tags:
+      - tickets
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reason'
+      parameters:
+      - name: ticket_id
+        in: path
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+  /incidents/{incident_id}/assignments:
+    post:
+      operationId: proposeAssignment
+      summary: FR06–07 · OFFICER giao nội xã hoặc trình ngoài xã
+      tags:
+      - incidents
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Choice'
+      parameters:
+      - name: incident_id
+        in: path
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+  /incidents/{incident_id}/assignment-decision:
+    post:
+      operationId: decideAssignment
+      summary: FR07 · LEADER duyệt đề xuất hiện tại
+      tags:
+      - incidents
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Decision'
+      parameters:
+      - name: incident_id
+        in: path
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+  /incidents/{incident_id}/return:
+    post:
+      operationId: returnIncident
+      summary: FR07 · UNIT trả sai thẩm quyền
+      tags:
+      - incidents
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reason'
+      parameters:
+      - name: incident_id
+        in: path
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+  /incidents/{incident_id}/support:
+    post:
+      operationId: requestSupport
+      summary: FR07 · OFFICER xin hỗ trợ, giữ chủ trì
+      tags:
+      - incidents
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Target'
+      parameters:
+      - name: incident_id
+        in: path
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+  /incidents/{incident_id}/escalations:
+    post:
+      operationId: proposeEscalation
+      summary: FR08 · OFFICER trình cấp trên
+      tags:
+      - incidents
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EscalationTarget'
+      parameters:
+      - name: incident_id
+        in: path
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      description: Trình gợi ý RECOMMENDED bằng proposal_id trong EscalationTarget. Kiểm đúng đích và căn cứ. Không chuyển
+        cấp trước LEADER duyệt.
+  /incidents/{incident_id}/escalation-decision:
+    post:
+      operationId: decideEscalation
+      summary: FR08 · LEADER xét chuyển cấp
+      tags:
+      - incidents
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Decision'
+      parameters:
+      - name: incident_id
+        in: path
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+  /incidents/{incident_id}/reassign:
+    post:
+      operationId: requestReassignment
+      summary: FR07 · LEADER yêu cầu giao lại sau leo thang
+      tags:
+      - incidents
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reason'
+      parameters:
+      - name: incident_id
+        in: path
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+  /incidents/{incident_id}/results:
+    post:
+      operationId: submitResult
+      summary: FR10 · UNIT báo kết quả
+      tags:
+      - incidents
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Result'
+      parameters:
+      - name: incident_id
+        in: path
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+  /incidents/{incident_id}/publish:
+    post:
+      operationId: publishResult
+      summary: FR10 · OFFICER duyệt và xếp hàng gửi riêng
+      tags:
+      - incidents
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Version'
+      parameters:
+      - name: incident_id
+        in: path
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+  /incidents/{incident_id}/verify-fault:
+    post:
+      operationId: verifyFault
+      summary: FR11 · OFFICER xác minh, mở lại hoặc bác báo lỗi
+      tags:
+      - incidents
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Check'
+      parameters:
+      - name: incident_id
+        in: path
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+  /incidents/{incident_id}/match-trend:
+    post:
+      operationId: matchTrend
+      summary: FR02 · OFFICER xác nhận tín hiệu mới nhất còn hiệu lực
+      tags:
+      - incidents
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Match'
+      parameters:
+      - name: incident_id
+        in: path
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      description: Xác nhận signal_id còn mới, đúng quyền, đúng sự kiện. Tăng ưu tiên và tạo hoặc cập nhật đề xuất kể
+        cả chưa quá hạn.
+  /deliveries/{delivery_id}/retry:
+    post:
+      operationId: retryDelivery
+      summary: FR10 · OFFICER thử lại lần gửi lỗi đã đối soát
+      tags:
+      - deliveries
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Version'
+      parameters:
+      - name: delivery_id
+        in: path
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+  /deliveries/{delivery_id}/feedback:
+    post:
+      operationId: recordFeedback
+      summary: FR10 · CHANNEL phản hồi đúng phiếu, kênh và vòng
+      tags:
+      - deliveries
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Feedback'
+      parameters:
+      - name: delivery_id
+        in: path
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      description: CHANNEL gửi theo delivery bất biến, external_id và khóa lặp. Không cần version từ kênh. Server khóa,
+        kiểm ticket, kênh và vòng.
+  /incidents/{incident_id}/return-result:
+    post:
+      operationId: returnResult
+      summary: FR10 · OFFICER trả kết quả chưa phát hành để bổ sung, giữ lịch sử
+      tags:
+      - incidents
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reason'
+      parameters:
+      - name: incident_id
+        in: path
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+  /incidents/{incident_id}/acknowledge-handoff:
+    post:
+      operationId: acknowledgeHandoff
+      summary: FR07–08 · UNIT đích xác nhận biên nhận theo grant của hồ sơ
+      tags:
+      - incidents
+      responses:
+        '200':
+          description: Thành công. Sau lệnh ghi, tải lại tài nguyên liên quan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Acknowledge'
+      parameters:
+      - name: incident_id
+        in: path
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    State:
+      type: string
+      enum:
+      - NEW
+      - PENDING
+      - ASSIGNED
+      - ESCALATED
+      - WAITING
+      - CLOSED
+    Issue:
+      type: string
+      enum:
+      - ROAD
+      - LIGHT
+      - DRAIN
+      - WASTE_STOP
+      - WASTE_TIME
+    Role:
+      type: string
+      enum:
+      - OFFICER
+      - LEADER
+      - UNIT
+      - IOC
+      - CHANNEL
+    Error:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 200
+        message:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        current_version:
+          type: integer
+          minimum: 1
+      required:
+      - code
+      - message
+      - request_id
+      example:
+        code: STALE_VERSION
+        message: Hồ sơ đã thay đổi. Tải lại để xem quyết định mới.
+        request_id: r1
+        current_version: 3
+    Session:
+      type: object
+      additionalProperties: false
+      properties:
+        actor_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        role:
+          $ref: '#/components/schemas/Role'
+        scopes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+        social:
+          $ref: '#/components/schemas/ProviderMeta'
+        bot:
+          $ref: '#/components/schemas/ProviderMeta'
+        voice:
+          $ref: '#/components/schemas/ProviderMeta'
+      required:
+      - actor_id
+      - role
+      - scopes
+      - social
+      - bot
+    Point:
+      type: object
+      additionalProperties: false
+      properties:
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        lon:
+          type: number
+          minimum: -180
+          maximum: 180
+      required:
+      - lat
+      - lon
+    Input:
+      type: object
+      additionalProperties: false
+      properties:
+        channel:
+          type: string
+          minLength: 1
+          maxLength: 200
+        source_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        received_at:
+          type: string
+          format: date-time
+        raw_text:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        point:
+          $ref: '#/components/schemas/Point'
+        asset_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        route_code:
+          type: string
+          minLength: 1
+          maxLength: 200
+        chainage_m:
+          type: integer
+          minimum: 0
+        data_origin:
+          type: string
+          enum:
+          - synthetic
+          - authorized
+      required:
+      - channel
+      - source_id
+      - received_at
+      - raw_text
+      description: Nguồn do server đối chiếu quyền và môi trường. Demo chỉ nhận synthetic. Không cho client tự cấp quyền
+        dùng dữ liệu.
+    Batch:
+      type: object
+      additionalProperties: false
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/Input'
+          minItems: 1
+          maxItems: 100
+      required:
+      - rows
+      example:
+        rows:
+        - channel: APP
+          source_id: P01
+          raw_text: Mặt đường gần chợ bị lún
+          route_code: QL80
+          chainage_m: 10120
+          received_at: '2026-12-20T08:00:00+07:00'
+    Row:
+      type: object
+      additionalProperties: false
+      properties:
+        index:
+          type: integer
+          minimum: 0
+        outcome:
+          type: string
+          enum:
+          - CREATED
+          - DUPLICATE
+          - CONFLICT
+          - INVALID
+        ticket_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 5000
+      required:
+      - index
+      - outcome
+    Report:
+      type: object
+      additionalProperties: false
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/Row'
+      required:
+      - rows
+      example:
+        rows:
+        - index: 0
+          outcome: CREATED
+          ticket_id: P01
+    Ticket:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        version:
+          type: integer
+          minimum: 1
+        channel:
+          type: string
+          minLength: 1
+          maxLength: 200
+        source_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        received_at:
+          type: string
+          format: date-time
+        due_at:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - INBOX
+          - VERIFIED
+          - EXCLUDED
+        commune_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        issue:
+          $ref: '#/components/schemas/Issue'
+        incident_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        priority:
+          type: boolean
+        overdue:
+          type: boolean
+        incident_state:
+          $ref: '#/components/schemas/State'
+        handling_due_at:
+          type: string
+          format: date-time
+        round_no:
+          type: integer
+          minimum: 1
+      required:
+      - id
+      - version
+      - channel
+      - source_id
+      - received_at
+      - due_at
+      - status
+      - priority
+      - overdue
+      - handling_due_at
+    Detail:
+      type: object
+      additionalProperties: false
+      properties:
+        ticket:
+          $ref: '#/components/schemas/Ticket'
+        raw_text:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        supplements:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 5000
+        point:
+          $ref: '#/components/schemas/Point'
+        asset_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        route_code:
+          type: string
+          minLength: 1
+          maxLength: 200
+        chainage_m:
+          type: integer
+          minimum: 0
+      required:
+      - ticket
+      - raw_text
+      - supplements
+    Page:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ticket'
+        next_cursor:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - items
+    Candidate:
+      type: object
+      additionalProperties: false
+      properties:
+        incident_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        version:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        similarity:
+          type: number
+          minimum: 0
+          maximum: 1
+        state:
+          $ref: '#/components/schemas/State'
+        action:
+          type: string
+          enum:
+          - LINK
+          - VERIFY_RECURRENCE
+          - CREATE_RELATED
+      required:
+      - incident_id
+      - version
+      - reason
+      - state
+      - action
+    Analysis:
+      type: object
+      additionalProperties: false
+      properties:
+        input_version:
+          type: integer
+          minimum: 1
+        review:
+          type: boolean
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        suggested_communes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+        issue:
+          $ref: '#/components/schemas/Issue'
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+        model_version:
+          type: string
+          minLength: 1
+          maxLength: 200
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/Candidate'
+          maxItems: 3
+        sentiment:
+          type: string
+          enum:
+          - POS
+          - NEG
+          - NEU
+        scope_flag:
+          type: string
+          enum:
+          - IN_SCOPE
+          - SUSPECTED_SPAM
+          - OUT_OF_SCOPE
+          - UNKNOWN
+        evidence:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 5000
+        gate:
+          $ref: '#/components/schemas/Gate'
+        suggestion_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        sentiment_provider:
+          $ref: '#/components/schemas/ProviderMeta'
+        sentiment_confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+      required:
+      - input_version
+      - review
+      - reason
+      - suggested_communes
+      - model_version
+      - candidates
+      - scope_flag
+      - evidence
+      - gate
+      description: Chưa có kết quả thì review=true, scope_flag=UNKNOWN, model_version=none, gate.eligible=false, evidence
+        và các danh sách gợi ý rỗng.
+    Supplement:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        text:
+          type: string
+          minLength: 1
+          maxLength: 5000
+      required:
+      - version
+      - text
+    Verify:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        commune_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        issue:
+          $ref: '#/components/schemas/Issue'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        asset_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        point:
+          $ref: '#/components/schemas/Point'
+        route_code:
+          type: string
+          minLength: 1
+          maxLength: 200
+        chainage_m:
+          type: integer
+          minimum: 0
+        suggestion_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        one_tap:
+          type: boolean
+      required:
+      - version
+      - commune_id
+      - issue
+      - reason
+      example:
+        version: 1
+        commune_id: A
+        issue: ROAD
+        reason: Đã đối chiếu lý trình
+    Reason:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        suggestion_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - version
+      - reason
+    Version:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - version
+    Link:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        incident_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        incident_version:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        suggestion_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - version
+      - incident_id
+      - incident_version
+      - reason
+      example:
+        version: 2
+        incident_id: S01
+        incident_version: 3
+        reason: Cùng đoạn hỏng
+    New:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        related_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        suggestion_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - version
+      - reason
+    Receipt:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        version:
+          type: integer
+          minimum: 1
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        incident_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - id
+      - version
+      - request_id
+      example:
+        id: P01
+        version: 2
+        incident_id: S01
+        request_id: r2
+    Signal:
+      type: object
+      additionalProperties: false
+      properties:
+        keyword:
+          type: string
+          minLength: 1
+          maxLength: 200
+        observed_at:
+          type: string
+          format: date-time
+        stale:
+          type: boolean
+        matched:
+          type: boolean
+        id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        provider:
+          $ref: '#/components/schemas/ProviderMeta'
+        is_trending:
+          type: boolean
+        mention_count:
+          type: integer
+          minimum: 0
+        province_code:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - keyword
+      - observed_at
+      - stale
+      - matched
+      - id
+      - provider
+      - is_trending
+      description: Số đề cập nếu có là số đã xác minh trong 24 giờ. Không suy số 0 khi thiếu dữ liệu.
+      example:
+        id: SG-T1
+        keyword: QL80
+        observed_at: '2026-12-25T08:20:00+07:00'
+        provider:
+          data_origin: synthetic
+          integration_mode: simulated
+          provider_status: available
+        is_trending: true
+        matched: false
+        stale: false
+    Delivery:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        ticket_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        version:
+          type: integer
+          minimum: 1
+        status:
+          type: string
+          enum:
+          - QUEUED
+          - SENT
+          - FAILED
+          - UNKNOWN
+        sent_at:
+          type: string
+          format: date-time
+        response_due_at:
+          type: string
+          format: date-time
+        resolution:
+          type: string
+          enum:
+          - CONFIRMED
+          - NO_RESPONSE
+          - UNRESOLVED
+          - REVIEWED_RESOLVED
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        round_no:
+          type: integer
+          minimum: 1
+      required:
+      - id
+      - ticket_id
+      - version
+      - status
+      - round_no
+    Incident:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        version:
+          type: integer
+          minimum: 1
+        state:
+          $ref: '#/components/schemas/State'
+        ticket_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+        primary_unit_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        proposed_unit_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        escalation_pending:
+          type: boolean
+        support_unit_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+        signals:
+          type: array
+          items:
+            $ref: '#/components/schemas/Signal'
+        deliveries:
+          type: array
+          items:
+            $ref: '#/components/schemas/Delivery'
+        result:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        evidence_refs:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+        closed_at:
+          type: string
+          format: date-time
+        allowed_actions:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+        proposal_reason:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        proposed_rule_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        round_no:
+          type: integer
+          minimum: 1
+        handoffs:
+          type: array
+          items:
+            $ref: '#/components/schemas/Handoff'
+        escalation:
+          $ref: '#/components/schemas/Escalation'
+        issue:
+          $ref: '#/components/schemas/Issue'
+        asset_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        assignment_due_at:
+          type: string
+          format: date-time
+        result_status:
+          type: string
+          enum:
+          - SUBMITTED
+          - RETURNED
+          - APPROVED
+        active_basis:
+          $ref: '#/components/schemas/Rule'
+        owner_scope_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - id
+      - version
+      - state
+      - ticket_ids
+      - escalation_pending
+      - support_unit_ids
+      - signals
+      - deliveries
+      - allowed_actions
+      - round_no
+      - handoffs
+      description: Chỉ trả dữ liệu được cấp. escalation_pending đúng khi PROPOSED. Nộp kết quả chỉ dành cho chủ trì.
+        Handoffs phân biệt gửi và đã nhận.
+    Rule:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        unit_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        document:
+          type: string
+          minLength: 1
+          maxLength: 200
+        clause:
+          type: string
+          minLength: 1
+          maxLength: 200
+        verification:
+          type: string
+          enum:
+          - DEMO
+          - VERIFIED
+        catalog_version:
+          type: string
+          minLength: 1
+          maxLength: 200
+        valid_from:
+          type: string
+          format: date-time
+        valid_to:
+          type: string
+          format: date-time
+        escalation_unit_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        recommended_action:
+          type: string
+          enum:
+          - ASSIGN
+          - REQUEST_SUPPORT
+        condition:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        support_unit_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        contract_status:
+          type: string
+          enum:
+          - ACTIVE
+          - STOPPED
+          - UNKNOWN
+        asset_kind:
+          type: string
+          minLength: 1
+          maxLength: 200
+        handover:
+          type: string
+          minLength: 1
+          maxLength: 200
+        issue:
+          $ref: '#/components/schemas/Issue'
+      required:
+      - id
+      - unit_id
+      - document
+      - clause
+      - verification
+      - catalog_version
+      - valid_from
+      - recommended_action
+      - condition
+      description: REQUEST_SUPPORT đòi hỏi support_unit_id. unit_id luôn là chủ trì, condition hiển thị điều kiện đã
+        đối chiếu.
+    Routes:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rule'
+          maxItems: 3
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        review:
+          type: boolean
+        gate:
+          $ref: '#/components/schemas/Gate'
+        suggestion_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - version
+      - options
+      - reason
+      - review
+      - gate
+      example:
+        version: 3
+        options:
+        - id: R07
+          unit_id: XD
+          document: DEMO-R07
+          clause: Điều mẫu 07
+          verification: DEMO
+          catalog_version: demo1
+          valid_from: '2026-01-01T00:00:00+07:00'
+          recommended_action: REQUEST_SUPPORT
+          condition: Hợp đồng đã ngừng
+          support_unit_id: SUP
+          contract_status: STOPPED
+        reason: Xã giữ chủ trì và đề nghị phối hợp
+        review: false
+        gate:
+          task: routing
+          alpha: 0.1
+          eligible: false
+          reason: Chưa hiệu chỉnh
+        suggestion_id: SG07
+    Choice:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        unit_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        rule_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        catalog_version:
+          type: string
+          minLength: 1
+          maxLength: 200
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        suggestion_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - version
+      - unit_id
+      - rule_id
+      - catalog_version
+      - reason
+      example:
+        version: 3
+        unit_id: SX
+        rule_id: R01
+        catalog_version: demo1
+        reason: Đúng đoạn đã bàn giao
+    Decision:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        decision:
+          type: string
+          enum:
+          - APPROVE
+          - REJECT
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 5000
+      required:
+      - version
+      - decision
+      - reason
+      example:
+        version: 4
+        decision: APPROVE
+        reason: Đã kiểm tra căn cứ
+    Target:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        unit_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        suggestion_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - version
+      - unit_id
+      - reason
+    Result:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        body:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        evidence_refs:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+      required:
+      - version
+      - body
+      - evidence_refs
+    Feedback:
+      type: object
+      additionalProperties: false
+      properties:
+        external_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        outcome:
+          type: string
+          enum:
+          - CONFIRMED
+          - UNRESOLVED
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        note:
+          type: string
+          minLength: 1
+          maxLength: 5000
+      required:
+      - external_id
+      - outcome
+    Check:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        ticket_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        persists:
+          type: boolean
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        suggestion_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - version
+      - ticket_id
+      - persists
+      - reason
+    Event:
+      type: object
+      additionalProperties: false
+      properties:
+        occurred_at:
+          type: string
+          format: date-time
+        actor_ref:
+          type: string
+          minLength: 1
+          maxLength: 200
+        action:
+          type: string
+          minLength: 1
+          maxLength: 200
+        target_ref:
+          type: string
+          minLength: 1
+          maxLength: 200
+        change:
+          type: string
+          minLength: 1
+          maxLength: 5000
+          description: Tóm tắt trước và sau đã lọc quyền, không trả JSON nội bộ.
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        trace:
+          $ref: '#/components/schemas/Trace'
+      required:
+      - occurred_at
+      - actor_ref
+      - action
+      - target_ref
+      - change
+      - reason
+    Timeline:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Event'
+        next_cursor:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - items
+    Area:
+      type: object
+      additionalProperties: false
+      properties:
+        commune_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        population:
+          type: integer
+          minimum: 1
+        observed:
+          type: integer
+          minimum: 0
+        expected:
+          type: number
+        ratio:
+          type: number
+        flag:
+          type: string
+          enum:
+          - CHECK
+          - OK
+          - NO_DATA
+        center:
+          $ref: '#/components/schemas/Point'
+        peer_median:
+          type: number
+        peer_warning:
+          type: boolean
+      required:
+      - commune_id
+      - name
+      - observed
+      - flag
+    Map:
+      type: object
+      additionalProperties: false
+      properties:
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        areas:
+          type: array
+          items:
+            $ref: '#/components/schemas/Area'
+        excluded_count:
+          type: integer
+          minimum: 0
+        reporting_unit:
+          type: string
+          enum:
+          - UNIQUE_VALID_TICKETS
+        baseline_scope:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - start
+      - end
+      - areas
+      - excluded_count
+      - reporting_unit
+      - baseline_scope
+    Entry:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - id
+      - name
+    Catalog:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: string
+          minLength: 1
+          maxLength: 200
+        communes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Entry'
+        units:
+          type: array
+          items:
+            $ref: '#/components/schemas/Entry'
+        assets:
+          type: array
+          items:
+            $ref: '#/components/schemas/Entry'
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rule'
+      required:
+      - version
+      - communes
+      - units
+      - assets
+      - rules
+    Match:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        suggestion_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        signal_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - version
+      - reason
+      - signal_id
+      example:
+        version: 3
+        signal_id: SG-T1
+        reason: Đã đối chiếu đoạn tuyến và thời điểm
+    ProviderMeta:
+      type: object
+      additionalProperties: false
+      properties:
+        data_origin:
+          type: string
+          enum:
+          - synthetic
+          - authorized
+        integration_mode:
+          type: string
+          enum:
+          - simulated
+          - live
+          - disabled
+        provider_status:
+          type: string
+          enum:
+          - available
+          - degraded
+          - unavailable
+      required:
+      - data_origin
+      - integration_mode
+      - provider_status
+    Gate:
+      type: object
+      additionalProperties: false
+      properties:
+        task:
+          type: string
+          minLength: 1
+          maxLength: 200
+        eligible:
+          type: boolean
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        alpha:
+          type: number
+          minimum: 0
+          maximum: 1
+        threshold:
+          type: number
+          minimum: 0
+          maximum: 1
+        upper_bound:
+          type: number
+          minimum: 0
+          maximum: 1
+        sample_count:
+          type: integer
+          minimum: 0
+        errors:
+          type: integer
+          minimum: 0
+        calibration_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        model_version:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - task
+      - eligible
+      - reason
+      - alpha
+    Handoff:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        kind:
+          type: string
+          enum:
+          - ASSIGNMENT
+          - SUPPORT
+          - ESCALATION
+        unit_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        status:
+          type: string
+          enum:
+          - PENDING
+          - RECEIVED
+          - FAILED
+          - UNKNOWN
+        provider:
+          $ref: '#/components/schemas/ProviderMeta'
+        receipt_ref:
+          type: string
+          minLength: 1
+          maxLength: 200
+        received_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - kind
+      - unit_id
+      - status
+      - provider
+    Acknowledge:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        handoff_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        receipt_ref:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - version
+      - handoff_id
+      - receipt_ref
+    Escalation:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        status:
+          type: string
+          enum:
+          - RECOMMENDED
+          - PROPOSED
+          - APPROVED
+          - REJECTED
+          - RESOLVED
+        triggers:
+          type: array
+          items:
+            type: string
+            enum:
+            - OVERDUE
+            - OUT_OF_SCOPE
+            - TRENDING
+            - MENTION_THRESHOLD
+            - DISPUTE
+        source_refs:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        created_at:
+          type: string
+          format: date-time
+        target_unit_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        basis:
+          $ref: '#/components/schemas/Rule'
+        proposed_by:
+          type: string
+          minLength: 1
+          maxLength: 200
+        proposed_at:
+          type: string
+          format: date-time
+        reviewed_by:
+          type: string
+          minLength: 1
+          maxLength: 200
+        reviewed_at:
+          type: string
+          format: date-time
+        received_at:
+          type: string
+          format: date-time
+        followup_due_at:
+          type: string
+          format: date-time
+        suggestion_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - id
+      - status
+      - triggers
+      - source_refs
+      - reason
+      - created_at
+    Trace:
+      type: object
+      additionalProperties: false
+      properties:
+        suggestion_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        input_ref:
+          type: string
+          minLength: 1
+          maxLength: 200
+        model:
+          type: string
+          minLength: 1
+          maxLength: 200
+        model_version:
+          type: string
+          minLength: 1
+          maxLength: 200
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+        missing_reason:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        catalog_version:
+          type: string
+          minLength: 1
+          maxLength: 200
+        calibration_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - suggestion_id
+      - input_ref
+      - model
+      - model_version
+      oneOf:
+      - required:
+        - confidence
+      - required:
+        - missing_reason
+      description: Nếu có đề xuất, trả cùng actor_ref và occurred_at trong Event. Chính xác một trong confidence và missing_reason.
+    EscalationTarget:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        unit_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        suggestion_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+        proposal_id:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - version
+      - unit_id
+      - reason
+      - proposal_id
+  responses:
+    E401:
+      description: Thiếu hoặc hết phiên
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E403:
+      description: Không đủ quyền
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E404:
+      description: Không thấy trong phạm vi
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E409:
+      description: STALE_VERSION, COMMAND_CONFLICT hoặc INVALID_STATE
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E422:
+      description: Dữ liệu không hợp lệ
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E503:
+      description: Tạm thời không sẵn sàng
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

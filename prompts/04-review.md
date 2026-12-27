@@ -1,0 +1,7 @@
+Review the current Mạch Dân pull request independently. Read AGENTS.md, TECH_ASSIGNMENTS.md and the relevant requirements, schema and tests. Identify the actual base branch or available baseline. Inspect staged, unstaged and new files. If there is no Git baseline, report that limitation and review the scoped files. Do not edit source or commit.
+
+Prioritize concrete defects. For each issue give severity P0/P1/P2/P3, file and line, reproducible scenario, user impact, smallest correction and missing regression test. Do not invent findings. Check the requested acceptance criteria and trace them to FR, US and test IDs.
+
+Check permission boundaries, race conditions, migrations, idempotency, duplicate delivery, stale proposals, ticket deadlines, round history, escalation after trending alone, QL80 segment boundaries, Xuân Du support, AI provenance, confidence gates and M7. Check OpenAPI against actual responses, generated clients, UI permissions, configuration, logs, cache isolation, TTL, provider failures and simulation labels. Identify unused imports, stray artifacts, dead branches, duplicated business rules and unnecessary abstractions. Inspect any scripts before use.
+
+Run relevant non-destructive checks using isolated test resources. Never connect to production. Report actual commands and outcomes in Vietnamese. Lead with APPROVE or REQUEST CHANGES, then blocking findings, remaining risks, missing evidence and tests. Separate a missing environment from a failing test. Do not approve a critical path based solely on mocks.

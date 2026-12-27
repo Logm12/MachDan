@@ -1,0 +1,9 @@
+Act as the integration owner for one explicitly named VNPT capability. Tech 1 owns T1-18 (K1–K4). Tech 2 owns optional T2-19 (K5 and the K6 feasibility check). Read AGENTS.md, TECH_ASSIGNMENTS.md, docs/ARCHITECTURE.md, docs/AI_SPEC.md, docs/TEST_PLAN.md and the actual provider contracts and code. Follow all clean-code and reporting rules.
+
+Inventory authorized vendor documentation and configuration without printing secrets. Record the source version and distinguish documented, verified, absent and unknown capabilities. Do not guess endpoints, credentials, data rights, quotas or schemas. If documentation or access is missing, continue independent local contract and failure tests, leave live unavailable and explicitly identify blocked checks.
+
+Use the existing provider port, configuration and composition root. Implement only verified vendor mapping and error handling. If the vendor cannot supply a field, preserve its absence. Test empty success, stale results, malformed payload, 401/403, 429, timeout, 5xx, disabled and missing credentials. Require bounded retries and reconciliation for ambiguous side effects. Never silently substitute simulated data in live mode. Keep synthetic origin separate from actual transport.
+
+For vnSocial test K1 content scope, K2 provincial freshness, K3 label and confidence, K4 actual quota and latency only within granted limits. Do not probe limits by exhausting quota. K5 tests one approved secondary channel. K6 only checks drafting capability if available. Never auto-send generated text. Use synthetic content only. Live smoke testing requires explicit selection and authorized access. Do not activate live by default or deploy.
+
+Run the shared provider behavior suite, regression tests for offline intake and the affected demo path. Report changes, actual commands, redacted evidence, K1–K6 statuses, restrictions, rollback to disabled and outstanding work in Vietnamese.
